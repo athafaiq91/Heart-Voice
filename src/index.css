@@ -63,3 +63,21 @@ body {
     animation: none;
   }
 }
+
+/* Memastikan hasil cetak / Simpan PDF tetap terbaca di atas kertas putih meski sedang mode gelap. */
+@media print {
+  :root,
+  .dark {
+    --hv-canvas: #ffffff;
+    --hv-surface: #ffffff;
+    --hv-surface-alt: #f8fafc;
+    --hv-ink: #0f172a;
+    --hv-ink-muted: #334155;
+    --hv-line: #64748b;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+}

@@ -5,7 +5,7 @@ const Hero: React.FC = () => {
   return (
     <section
       id="top"
-      className="max-w-4xl mx-auto pt-12 sm:pt-16 lg:pt-20 pb-10 px-4 sm:px-6 text-center"
+      className="max-w-4xl mx-auto pt-12 sm:pt-16 lg:pt-20 pb-10 px-4 sm:px-6 text-center print:hidden"
     >
       <h1 className="text-[clamp(2rem,4.5vw,3.4rem)] font-bold tracking-tight mb-5 leading-[1.15] text-ink">
         Pantau Simulasi EKG dan Nilai Risiko Jantung dengan{" "}

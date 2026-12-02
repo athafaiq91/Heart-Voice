@@ -23,7 +23,7 @@ const Features: React.FC = () => {
   return (
     <section
       id="kemampuan"
-      className="py-14 sm:py-20 px-4 sm:px-6 border-t border-line/30 scroll-mt-20"
+      className="py-14 sm:py-20 px-4 sm:px-6 border-t border-line/30 scroll-mt-20 print:hidden"
     >
       <div className="max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
         <div className="lg:col-span-5">

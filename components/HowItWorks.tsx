@@ -26,7 +26,7 @@ const HowItWorks: React.FC = () => {
   return (
     <section
       id="alur"
-      className="py-12 sm:py-16 px-4 sm:px-6 scroll-mt-20"
+      className="py-12 sm:py-16 px-4 sm:px-6 scroll-mt-20 print:hidden"
     >
       <div className="max-w-5xl mx-auto border border-line/50 rounded-2xl p-6 sm:p-8 lg:p-10 bg-surface">
         <div className="mb-8">

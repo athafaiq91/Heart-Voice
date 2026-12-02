@@ -1,162 +1,165 @@
 import React from "react";
+import { buildProbabilitySummary, QuizValues } from "../src/quizUtils.ts";
 
 interface RiskGaugeProps {
   probability: number; // Rentang 0.0 sampai 1.0
+  values?: QuizValues;
 }
 
-const CX = 120;
-const CY = 120;
-const R = 90;
-const STROKE = 18;
-
-// Zona selaras dengan ambang klasifikasi model: >= 50% terindikasi potensi penyakit jantung.
-const ZONES = [
+// Zona disusun dari kiri (hijau / risiko rendah) ke kanan (merah / risiko tinggi).
+const BAR_SEGMENTS = [
   {
     from: 0,
     to: 30,
-    stroke: "#22c55e",
+    widthPct: 30,
+    barClass: "bg-green-600 dark:bg-green-500",
+    dotColor: "#16a34a",
     text: "text-green-700 dark:text-green-400",
     label: "Risiko Rendah",
+    rangeText: "0-30%",
   },
   {
     from: 30,
     to: 50,
-    stroke: "#eab308",
+    widthPct: 20,
+    barClass: "bg-yellow-500 dark:bg-yellow-400",
+    dotColor: "#eab308",
     text: "text-yellow-700 dark:text-yellow-400",
     label: "Risiko Sedang",
+    rangeText: "30-50%",
   },
   {
     from: 50,
     to: 100,
-    stroke: "#ef4444",
+    widthPct: 50,
+    barClass: "bg-red-600 dark:bg-red-500",
+    dotColor: "#dc2626",
     text: "text-red-700 dark:text-red-400",
     label: "Risiko Tinggi",
+    rangeText: "50-100%",
   },
 ];
 
-// Pemetaan polar setengah lingkaran: 0% di kiri (180 deg) dan 100% di kanan (0 deg).
-const pointAt = (pct: number, radius: number) => {
-  const theta = ((180 - pct * 1.8) * Math.PI) / 180;
-  return {
-    x: CX + radius * Math.cos(theta),
-    y: CY - radius * Math.sin(theta),
-  };
-};
-
-// Membangun perintah SVG arc (M start A rx ry rot large-arc sweep end) searah jarum jam di busur atas.
-const arcPath = (fromPct: number, toPct: number) => {
-  const start = pointAt(fromPct, R);
-  const end = pointAt(toPct, R);
-  const largeArc = toPct - fromPct > 50 ? 1 : 0;
-  return `M ${start.x} ${start.y} A ${R} ${R} 0 ${largeArc} 1 ${end.x} ${end.y}`;
-};
-
-const RiskGauge: React.FC<RiskGaugeProps> = ({ probability }) => {
+const RiskGauge: React.FC<RiskGaugeProps> = ({ probability, values }) => {
   const pct = Math.min(100, Math.max(0, probability * 100));
-  const zone = ZONES.find((z) => pct < z.to) ?? ZONES[ZONES.length - 1];
-  const needleTip = pointAt(pct, R - 22);
+  const zone =
+    pct < 30
+      ? BAR_SEGMENTS[0]
+      : pct < 50
+      ? BAR_SEGMENTS[1]
+      : BAR_SEGMENTS[2];
+
+  // Karena 0% berada di kiri dan 100% di kanan, posisi penanda sama dengan pct.
+  const markerLeftPct = pct;
+  const summary = values ? buildProbabilitySummary(probability, values) : null;
 
   return (
-    <div className="bg-surface-alt border border-line/60 rounded-xl p-5 sm:p-6">
-      <h3 className="text-sm font-semibold text-ink text-center mb-4">
-        Meteran Probabilitas Risiko Jantung
-      </h3>
-
-      <div className="flex flex-col items-center">
-        <svg
-          viewBox="0 0 240 150"
-          className="w-full max-w-sm"
-          role="img"
-          aria-label={`Meteran risiko: ${pct.toFixed(1)} persen, ${zone.label}`}
-        >
-          {ZONES.map((z) => (
-            <path
-              key={z.label}
-              d={arcPath(z.from, z.to)}
-              fill="none"
-              stroke={z.stroke}
-              strokeWidth={STROKE}
-              opacity={0.3}
-            />
-          ))}
-
-          {pct > 0.5 && (
-            <path
-              d={arcPath(0, pct)}
-              fill="none"
-              stroke={zone.stroke}
-              strokeWidth={STROKE}
-              strokeLinecap="butt"
-            />
-          )}
-
-          <line
-            x1={CX}
-            y1={CY}
-            x2={needleTip.x}
-            y2={needleTip.y}
-            stroke="currentColor"
-            className="text-ink"
-            strokeWidth={3}
-            strokeLinecap="round"
-          />
-          <circle cx={CX} cy={CY} r={7} className="fill-ink" />
-          <circle cx={CX} cy={CY} r={3} fill={zone.stroke} />
-
-          <text
-            x={CX - R}
-            y={CY + 18}
-            textAnchor="middle"
-            fontSize="11"
-            className="fill-ink-muted"
-          >
-            0%
-          </text>
-          <text
-            x={CX}
-            y={CY - R - 14}
-            textAnchor="middle"
-            fontSize="11"
-            className="fill-ink-muted"
-          >
-            50%
-          </text>
-          <text
-            x={CX + R}
-            y={CY + 18}
-            textAnchor="middle"
-            fontSize="11"
-            className="fill-ink-muted"
-          >
-            100%
-          </text>
-        </svg>
-
-        <div className="text-center -mt-2">
-          <div className={`text-4xl sm:text-5xl font-bold tabular-nums ${zone.text}`}>
+    <div className="bg-surface-alt border border-line/60 rounded-xl p-5 sm:p-6 space-y-5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <h3 className="text-sm font-semibold text-ink">
+          Indikator Probabilitas Risiko Jantung
+        </h3>
+        <div className="flex items-baseline gap-2">
+          <span className={`text-3xl sm:text-4xl font-bold tabular-nums ${zone.text}`}>
             {pct.toFixed(1)}%
-          </div>
-          <div className={`text-sm font-semibold mt-1 ${zone.text}`}>
-            {zone.label}
-          </div>
-        </div>
-
-        <div className="mt-6 grid grid-cols-3 gap-3 w-full max-w-sm text-center">
-          {ZONES.map((z) => (
-            <div key={z.label} className="flex flex-col items-center gap-1">
-              <span
-                className="w-3 h-3 rounded-full"
-                style={{ backgroundColor: z.stroke }}
-                aria-hidden="true"
-              />
-              <span className="text-xs font-medium text-ink">{z.label}</span>
-              <span className="text-xs text-ink-muted tabular-nums">
-                {z.from}-{z.to}%
-              </span>
-            </div>
-          ))}
+          </span>
+          <span className={`text-sm font-semibold ${zone.text}`}>
+            ({zone.label})
+          </span>
         </div>
       </div>
+
+      <div
+        role="img"
+        aria-label={`Bar indikator risiko: ${pct.toFixed(1)} persen, ${zone.label}`}
+        className="space-y-2"
+      >
+        <div className="flex justify-between text-xs font-medium text-ink-muted tabular-nums">
+          <span>0% (Risiko Rendah)</span>
+          <span>50%</span>
+          <span>100% (Risiko Tinggi)</span>
+        </div>
+
+        <div className="relative py-2">
+          <div className="h-5 w-full rounded-lg overflow-hidden flex border border-line/60">
+            {BAR_SEGMENTS.map((seg) => (
+              <div
+                key={seg.label}
+                style={{ width: `${seg.widthPct}%` }}
+                className={`${seg.barClass} h-full`}
+              />
+            ))}
+          </div>
+
+          {/* Garis penanda posisi skor pasien saat ini pada bar indikator. */}
+          <div
+            style={{ left: `${markerLeftPct}%` }}
+            className="absolute top-0 bottom-0 -translate-x-1/2 flex flex-col items-center pointer-events-none"
+          >
+            <span className="w-3 h-3 rounded-full bg-ink border-2 border-surface" />
+            <span className="w-0.5 flex-1 bg-ink" />
+          </div>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-3 gap-3 text-center pt-1">
+        {BAR_SEGMENTS.map((seg) => (
+          <div key={seg.label} className="flex flex-col items-center gap-1">
+            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-ink">
+              <span
+                className="w-2.5 h-2.5 rounded-full shrink-0"
+                style={{ backgroundColor: seg.dotColor }}
+                aria-hidden="true"
+              />
+              {seg.label}
+            </span>
+            <span className="text-xs text-ink-muted tabular-nums">
+              {seg.rangeText}
+            </span>
+          </div>
+        ))}
+      </div>
+
+      {summary && (
+        <div className="border-t border-line/40 pt-4 space-y-2.5 text-xs sm:text-sm">
+          <h4 className="font-semibold text-ink">
+            Mengapa probabilitasnya {pct.toFixed(1)}%?
+          </h4>
+          <p className="text-ink-muted leading-relaxed">{summary.headline}</p>
+
+          {summary.elevatedItems.length > 0 && (
+            <p className="text-xs text-ink leading-relaxed">
+              <span className="font-semibold text-red-700 dark:text-red-300">
+                Pendorong naik utama:
+              </span>{" "}
+              {summary.elevatedItems.join(", ")}.
+            </p>
+          )}
+
+          {summary.watchItems.length > 0 && (
+            <p className="text-xs text-ink leading-relaxed">
+              <span className="font-semibold text-yellow-700 dark:text-yellow-300">
+                Faktor batas atas / pantau:
+              </span>{" "}
+              {summary.watchItems.join(", ")}.
+            </p>
+          )}
+
+          {summary.normalItems.length > 0 && (
+            <p className="text-xs text-ink-muted leading-relaxed">
+              <span className="font-semibold text-green-700 dark:text-green-400">
+                Penahan (masih normal):
+              </span>{" "}
+              {summary.normalItems.join(", ")}.
+            </p>
+          )}
+
+          <p className="text-xs text-ink-muted">
+            Catatan model: nilai persentase berasal dari jarak kombinasi 13
+            input terhadap batas keputusan model SVC kernel RBF (fungsi sigmoid).
+          </p>
+        </div>
+      )}
     </div>
   );
 };

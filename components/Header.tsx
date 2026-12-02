@@ -31,7 +31,7 @@ const Header: React.FC<HeaderProps> = ({ theme, onToggleTheme }) => {
   }, [menuOpen]);
 
   return (
-    <header className="sticky top-0 z-50 border-b border-line/40 bg-surface/95 backdrop-blur-sm">
+    <header className="sticky top-0 z-50 border-b border-line/40 bg-surface/95 backdrop-blur-sm print:hidden">
       <div className="max-w-6xl mx-auto flex items-center justify-between px-4 sm:px-6 lg:px-8 py-3.5 gap-3">
         <a
           href="#top"

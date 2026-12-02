@@ -63,11 +63,14 @@ const EKGDemo: React.FC = () => {
 
   // Estimasi sederhana HRV untuk tujuan tampilan demo, bukan pengukuran medis langsung.
   const hrvEstimate = Math.max(18, Math.round(2800 / bpm));
+  // Satu SVG memuat 3 siklus detak, sehingga durasi 1 putaran penuh = (3 * 60) / BPM rata-rata mode.
+  const modeAvgBpm = (MODE_CONFIG[mode].minBpm + MODE_CONFIG[mode].maxBpm) / 2;
+  const cycleDurationSec = (180 / modeAvgBpm).toFixed(2);
 
   return (
     <section
       id="simulasi"
-      className="px-4 sm:px-6 pb-16 sm:pb-20 scroll-mt-20"
+      className="px-4 sm:px-6 pb-16 sm:pb-20 scroll-mt-20 print:hidden"
     >
       <div className="bg-surface border border-line/60 rounded-2xl p-4 sm:p-6 w-full max-w-4xl mx-auto">
         <div className="flex flex-col md:flex-row gap-4 sm:gap-5 mb-5">
@@ -118,6 +121,11 @@ const EKGDemo: React.FC = () => {
             {/* Dua SVG identik disejajarkan (total lebar 200%) agar geseran -50% tersambung mulus. */}
             <div className="h-28 relative overflow-hidden flex items-center my-2">
               <div
+                style={
+                  running
+                    ? { animationDuration: `${cycleDurationSec}s` }
+                    : undefined
+                }
                 className={`absolute left-0 flex w-[200%] text-ekg ${
                   running ? "animate-ekg" : ""
                 }`}

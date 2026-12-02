@@ -1,217 +1,112 @@
-import React, { useRef, useState } from "react";
-import { AlertCircle, CheckCircle2, RotateCcw } from "lucide-react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import {
+  AlertCircle,
+  CheckCircle2,
+  Loader2,
+  Printer,
+  RefreshCw,
+  RotateCcw,
+  Square,
+  Volume2,
+} from "lucide-react";
+import {
+  buildPredictPayload,
+  buildSpeechSummary,
+  clearHistory,
+  deleteHistoryEntry,
+  formatApiError,
+  formatSubmittedValue,
+  HistoryEntry,
+  loadHistory,
+  NUMERIC,
+  PredictResult,
+  QuizValues,
+  saveHistoryEntry,
+  SELECT,
+  TEST_PRESETS,
+  TestPreset,
+  validateQuizValues,
+} from "../src/quizUtils.ts";
 import RiskGauge from "./RiskGauge";
+import RiskDrivers from "./RiskDrivers";
 import HealthRecommendations from "./HealthRecommendations";
 import FollowUpAdvice from "./FollowUpAdvice";
 import EmergencyContacts from "./EmergencyContacts";
+import RiskHistory from "./RiskHistory";
 
-type PredictResult = { prediction: number; probability: number };
-
-interface NumericQuestion {
-  key: string;
-  label: string;
-  unit: string;
-  hint: string;
-  min: number;
-  max: number;
-  step?: string;
-}
-
-interface SelectQuestion {
-  key: string;
-  label: string;
-  hint: string;
-  columns: "compact" | "wide";
-  options: { label: string; value: number }[];
-}
-
-const NUMERIC: NumericQuestion[] = [
-  {
-    key: "age",
-    label: "Usia pasien",
-    unit: "tahun",
-    hint: "Usia saat pemeriksaan berlangsung (rentang yang didukung 15 sampai 120 tahun).",
-    min: 15,
-    max: 120,
-  },
-  {
-    key: "trestbps",
-    label: "Tekanan darah istirahat",
-    unit: "mm Hg",
-    hint: "Angka atas (sistolik) pada tensimeter saat duduk tenang, misalnya 120 pada 120/80 mm Hg.",
-    min: 50,
-    max: 300,
-  },
-  {
-    key: "chol",
-    label: "Kadar kolesterol serum",
-    unit: "mg/dL",
-    hint: "Hasil cek darah kolesterol total di lembar lab (nilai normal umumnya di bawah 200 mg/dL).",
-    min: 50,
-    max: 1000,
-  },
-  {
-    key: "thalach",
-    label: "Detak jantung maksimum tercapai",
-    unit: "bpm",
-    hint: "Denyut nadi tertinggi yang dicapai saat uji olahraga/treadmill atau aktivitas fisik maksimal.",
-    min: 50,
-    max: 250,
-  },
-  {
-    key: "oldpeak",
-    label: "Depresi ST (oldpeak) akibat latihan",
-    unit: "mm",
-    hint: "Penurunan garis ST pada grafik EKG saat berolahraga dibanding saat istirahat (0 berarti tidak turun).",
-    min: 0,
-    max: 10,
-    step: "0.1",
-  },
-];
-
-// Nilai numerik pada SELECT mengikuti kode asli dataset UCI Cleveland sebelum dipetakan backend.
-const SELECT: SelectQuestion[] = [
-  {
-    key: "sex",
-    label: "Jenis kelamin pasien",
-    hint: "Jenis kelamin biologis pasien, karena profil risiko jantung berbeda antara pria dan wanita.",
-    columns: "compact",
-    options: [
-      { label: "Laki-laki", value: 1 },
-      { label: "Perempuan", value: 0 },
-    ],
-  },
-  {
-    key: "cp",
-    label: "Tipe nyeri dada utama",
-    hint: "Keluhan nyeri dada yang paling sering dirasakan, apakah muncul saat beraktivitas atau tidak terkait jantung.",
-    columns: "wide",
-    options: [
-      {
-        label: "Angina khas (terkait penurunan aliran darah jantung)",
-        value: 0,
-      },
-      { label: "Angina atipikal (tidak khas jantung)", value: 1 },
-      { label: "Nyeri non-anginal (mis. spasme esofagus)", value: 2 },
-      { label: "Asimptomatik (tanpa keluhan nyeri dada)", value: 3 },
-    ],
-  },
-  {
-    key: "fbs",
-    label: "Gula darah puasa > 120 mg/dL?",
-    hint: "Hasil cek gula darah setelah puasa minimal 8 jam; pilih Ya bila nilainya di atas 120 mg/dL.",
-    columns: "compact",
-    options: [
-      { label: "Ya", value: 1 },
-      { label: "Tidak", value: 0 },
-    ],
-  },
-  {
-    key: "restecg",
-    label: "Hasil EKG istirahat",
-    hint: "Kesimpulan tertulis pada hasil rekam jantung (EKG) saat pasien dalam kondisi istirahat.",
-    columns: "wide",
-    options: [
-      { label: "Tidak ada kelainan", value: 0 },
-      { label: "Abnormalitas gelombang ST-T (irama non-normal)", value: 1 },
-      { label: "Hipertrofi ventrikel kiri pasti atau mungkin", value: 2 },
-    ],
-  },
-  {
-    key: "exang",
-    label: "Angina terinduksi latihan?",
-    hint: "Apakah nyeri dada atau rasa tertekan di dada muncul ketika berolahraga atau berjalan cepat?",
-    columns: "compact",
-    options: [
-      { label: "Ya", value: 1 },
-      { label: "Tidak", value: 0 },
-    ],
-  },
-  {
-    // Nilai slope melompati angka 2 karena skema dataset sumber memakai kode 0, 1, dan 3.
-    key: "slope",
-    label: "Kemiringan segmen ST puncak latihan",
-    hint: "Arah kemiringan garis ST pada grafik EKG saat puncak latihan fisik (tercantum di laporan uji treadmill).",
-    columns: "wide",
-    options: [
-      { label: "Upsloping (respons latihan baik)", value: 0 },
-      { label: "Flatsloping (perubahan datar/minimal)", value: 1 },
-      { label: "Downsloping (indikasi respons kurang baik)", value: 3 },
-    ],
-  },
-  {
-    key: "ca",
-    label: "Jumlah pembuluh arteri utama (0-3) tervisualisasi fluoroskopi",
-    hint: "Jumlah pembuluh darah utama jantung yang terlihat jelas pada pemeriksaan foto pewarnaan (angiografi/fluoroskopi).",
-    columns: "compact",
-    options: [
-      { label: "0 pembuluh", value: 0 },
-      { label: "1 pembuluh", value: 1 },
-      { label: "2 pembuluh", value: 2 },
-      { label: "3 pembuluh", value: 3 },
-    ],
-  },
-  {
-    // Kode talium dataset UCI Cleveland menggunakan 3 (normal), 6 (fixed), dan 7 (reversible).
-    key: "thal",
-    label: "Hasil uji stres talium",
-    hint: "Hasil pemindaian aliran darah otot jantung memakai zat pelacak talium saat istirahat dan beban latihan.",
-    columns: "wide",
-    options: [
-      { label: "Normal", value: 3 },
-      { label: "Fixed defect (kelainan menetap)", value: 6 },
-      { label: "Reversible defect (aliran darah berkurang saat beban)", value: 7 },
-    ],
-  },
-];
-
-// Contoh uji diambil dari backend/sample_request.json untuk demo tanya-jawab tanpa mengisi manual.
-const DEMO_SAMPLE: Record<string, number> = {
-  age: 63,
-  sex: 1,
-  cp: 3,
-  trestbps: 145,
-  chol: 233,
-  fbs: 1,
-  restecg: 0,
-  thalach: 150,
-  exang: 0,
-  oldpeak: 2.3,
-  slope: 3,
-  ca: 0,
-  thal: 7,
-};
+type ServerStatus = "checking" | "ready" | "degraded" | "offline";
 
 const FOCUS_RING =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-700 dark:focus-visible:ring-rose-300 focus-visible:ring-offset-2 focus-visible:ring-offset-surface";
 
-const formatApiError = (detail: unknown, status: number): string => {
-  if (typeof detail === "string" && detail.trim()) return detail;
-  if (Array.isArray(detail) && detail.length > 0) {
-    return detail
-      .map((item) => {
-        if (typeof item === "object" && item !== null && "msg" in item) {
-          const loc = Array.isArray((item as { loc?: unknown[] }).loc)
-            ? (item as { loc: unknown[] }).loc.slice(1).join(".")
-            : "input";
-          return `${loc}: ${String((item as { msg: unknown }).msg)}`;
-        }
-        return String(item);
-      })
-      .join("; ");
-  }
-  return `Gagal menghubungi server prediksi (kode ${status}). Pastikan backend FastAPI berjalan di port 8000.`;
-};
-
 const Quiz: React.FC = () => {
-  const [values, setValues] = useState<Record<string, number | "">>({});
+  const [values, setValues] = useState<QuizValues>({});
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [result, setResult] = useState<PredictResult | null>(null);
+  const [resultTimestamp, setResultTimestamp] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [serverStatus, setServerStatus] = useState<ServerStatus>("checking");
+  const [serverNote, setServerNote] = useState<string>(
+    "Memeriksa kesiapan server prediksi..."
+  );
+  const [history, setHistory] = useState<HistoryEntry[]>(() => loadHistory());
+  const [speaking, setSpeaking] = useState(false);
   const resultRef = useRef<HTMLDivElement>(null);
 
+  const speechSupported =
+    typeof window !== "undefined" && "speechSynthesis" in window;
+
+  const stopSpeech = useCallback(() => {
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+    }
+    setSpeaking(false);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (typeof window !== "undefined" && "speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+    };
+  }, []);
+
+  const checkHealth = useCallback(async (signal?: AbortSignal) => {
+    setServerStatus("checking");
+    setServerNote("Memeriksa kesiapan server prediksi...");
+    try {
+      const res = await fetch("/api/health", { signal });
+      const data = await res.json().catch(() => null);
+      if (res.ok && data?.model_loaded) {
+        setServerStatus("ready");
+        setServerNote("Server FastAPI dan model ML siap digunakan.");
+        return;
+      }
+      setServerStatus("degraded");
+      setServerNote(
+        data?.detail
+          ? `Server aktif, tetapi model belum termuat: ${String(data.detail)}`
+          : "Server aktif, tetapi model ML belum siap."
+      );
+    } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") return;
+      setServerStatus("offline");
+      setServerNote(
+        "Server prediksi belum terhubung (jalankan uvicorn backend.main:app --port 8000)."
+      );
+    }
+  }, []);
+
+  useEffect(() => {
+    // Batalkan request /api/health jika komponen dilepas sebelum respons datang.
+    const controller = new AbortController();
+    checkHealth(controller.signal);
+    return () => controller.abort();
+  }, [checkHealth]);
+
   const setVal = (key: string, v: number | "") => {
+    stopSpeech();
     setValues((prev) => ({ ...prev, [key]: v }));
     setFieldErrors((prev) => {
       if (!prev[key]) return prev;
@@ -220,33 +115,13 @@ const Quiz: React.FC = () => {
       return next;
     });
     setResult(null);
+    setResultTimestamp(null);
     setError(null);
-  };
-
-  const validateAll = (): Record<string, string> => {
-    const errors: Record<string, string> = {};
-    for (const q of NUMERIC) {
-      const raw = values[q.key];
-      if (raw === "" || raw === undefined || Number.isNaN(Number(raw))) {
-        errors[q.key] = `${q.label} wajib diisi.`;
-        continue;
-      }
-      const num = Number(raw);
-      if (num < q.min || num > q.max) {
-        errors[q.key] = `Nilai harus antara ${q.min} sampai ${q.max} ${q.unit}.`;
-      }
-    }
-    for (const q of SELECT) {
-      if (values[q.key] === "" || values[q.key] === undefined) {
-        errors[q.key] = `Pilih salah satu opsi untuk "${q.label}".`;
-      }
-    }
-    return errors;
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const errors = validateAll();
+    const errors = validateQuizValues(values);
     if (Object.keys(errors).length > 0) {
       setFieldErrors(errors);
       setError(
@@ -255,17 +130,14 @@ const Quiz: React.FC = () => {
       return;
     }
 
+    stopSpeech();
     setLoading(true);
     setError(null);
     setFieldErrors({});
     setResult(null);
 
     try {
-      const payload: Record<string, number> = {};
-      for (const q of [...NUMERIC, ...SELECT]) {
-        payload[q.key] = Number(values[q.key]);
-      }
-
+      const payload = buildPredictPayload(values);
       const res = await fetch("/api/predict", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -274,11 +146,27 @@ const Quiz: React.FC = () => {
 
       if (!res.ok) {
         const data = await res.json().catch(() => null);
+        // FastAPI 422 mengirim detail sebagai array objek, bukan string tunggal.
         throw new Error(formatApiError(data?.detail, res.status));
       }
 
       const data: PredictResult = await res.json();
+      const nowIso = new Date().toISOString();
       setResult(data);
+      setResultTimestamp(nowIso);
+      setServerStatus("ready");
+      setServerNote("Server FastAPI dan model ML siap digunakan.");
+
+      const updated = saveHistoryEntry({
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        timestamp: nowIso,
+        prediction: data.prediction,
+        probability: data.probability,
+        values: payload,
+      });
+      setHistory(updated);
+
+      // Jeda 50 ms memberi waktu DOM merender blok hasil sebelum digulir ke layar.
       setTimeout(() => {
         resultRef.current?.scrollIntoView({
           behavior: "smooth",
@@ -297,17 +185,70 @@ const Quiz: React.FC = () => {
   };
 
   const handleReset = () => {
+    stopSpeech();
     setValues({});
     setFieldErrors({});
     setResult(null);
+    setResultTimestamp(null);
     setError(null);
   };
 
-  const handleFillDemo = () => {
-    setValues(DEMO_SAMPLE);
+  const handleApplyPreset = (preset: TestPreset) => {
+    stopSpeech();
+    setValues(preset.values);
     setFieldErrors({});
     setResult(null);
+    setResultTimestamp(null);
     setError(null);
+  };
+
+  const handleToggleSpeech = () => {
+    if (!result || !speechSupported) return;
+    if (speaking) {
+      stopSpeech();
+      return;
+    }
+    const text = buildSpeechSummary(
+      result.probability,
+      result.prediction,
+      values
+    );
+    // Bersihkan antrean ucapan sebelumnya agar pembacaan Web Speech API tidak bertumpuk.
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = "id-ID";
+    utterance.rate = 0.98;
+    utterance.onend = () => setSpeaking(false);
+    utterance.onerror = () => setSpeaking(false);
+    setSpeaking(true);
+    window.speechSynthesis.speak(utterance);
+  };
+
+  const handleLoadHistory = (entry: HistoryEntry) => {
+    stopSpeech();
+    setValues(entry.values);
+    setFieldErrors({});
+    setError(null);
+    setResult({
+      prediction: entry.prediction,
+      probability: entry.probability,
+    });
+    setResultTimestamp(entry.timestamp);
+    setTimeout(() => {
+      resultRef.current?.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      });
+    }, 50);
+  };
+
+  const handleDeleteHistory = (id: string) => {
+    setHistory(deleteHistoryEntry(id));
+  };
+
+  const handleClearHistory = () => {
+    clearHistory();
+    setHistory([]);
   };
 
   const filledCount = [...NUMERIC, ...SELECT].filter(
@@ -318,10 +259,10 @@ const Quiz: React.FC = () => {
   return (
     <section
       id="cek-risiko"
-      className="py-12 sm:py-16 px-4 sm:px-6 scroll-mt-20"
+      className="py-12 sm:py-16 px-4 sm:px-6 scroll-mt-20 print:py-0 print:px-0"
     >
-      <div className="max-w-4xl mx-auto bg-surface border border-line/60 rounded-2xl p-5 sm:p-8 lg:p-10">
-        <div className="mb-8 flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-line/30 pb-6">
+      <div className="max-w-4xl mx-auto bg-surface border border-line/60 rounded-2xl p-5 sm:p-8 lg:p-10 print:border-none print:p-0">
+        <div className="mb-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-line/30 pb-6 print:hidden">
           <div>
             <h2 className="text-2xl sm:text-3xl font-bold text-ink mb-2">
               Penilaian Risiko Penyakit Jantung
@@ -334,13 +275,16 @@ const Quiz: React.FC = () => {
           </div>
 
           <div className="flex flex-wrap gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={handleFillDemo}
-              className={`min-h-[44px] px-3.5 py-2 rounded-lg border border-line bg-surface-alt hover:bg-canvas text-xs font-semibold text-ink transition ${FOCUS_RING}`}
-            >
-              Isi Contoh Uji
-            </button>
+            {TEST_PRESETS.map((preset) => (
+              <button
+                key={preset.id}
+                type="button"
+                onClick={() => handleApplyPreset(preset)}
+                className={`min-h-[44px] px-3 py-2 rounded-lg border border-line bg-surface-alt hover:bg-canvas text-xs font-semibold text-ink transition ${FOCUS_RING}`}
+              >
+                {preset.label}
+              </button>
+            ))}
             <button
               type="button"
               onClick={handleReset}
@@ -352,7 +296,56 @@ const Quiz: React.FC = () => {
           </div>
         </div>
 
-        <form onSubmit={handleSubmit} noValidate className="space-y-8">
+        {/* Indikator status kesiapan backend / model ML sebelum formulir dikirim. */}
+        <div
+          role="status"
+          aria-live="polite"
+          className={`mb-6 rounded-xl border p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs sm:text-sm print:hidden ${
+            serverStatus === "ready"
+              ? "border-green-700/50 dark:border-green-400/50 bg-green-50/70 dark:bg-green-950/25 text-ink"
+              : serverStatus === "checking"
+              ? "border-line/60 bg-surface-alt text-ink-muted"
+              : "border-red-700/60 dark:border-red-400/60 bg-red-50/70 dark:bg-red-950/30 text-ink"
+          }`}
+        >
+          <div className="flex items-center gap-2.5">
+            {serverStatus === "checking" && (
+              <Loader2
+                size={16}
+                className="animate-spin shrink-0 text-ink-muted"
+                aria-hidden="true"
+              />
+            )}
+            {serverStatus === "ready" && (
+              <CheckCircle2
+                size={16}
+                className="shrink-0 text-green-700 dark:text-green-400"
+                aria-hidden="true"
+              />
+            )}
+            {(serverStatus === "degraded" || serverStatus === "offline") && (
+              <AlertCircle
+                size={16}
+                className="shrink-0 text-red-700 dark:text-red-300"
+                aria-hidden="true"
+              />
+            )}
+            <span>{serverNote}</span>
+          </div>
+
+          {serverStatus !== "ready" && serverStatus !== "checking" && (
+            <button
+              type="button"
+              onClick={() => checkHealth()}
+              className={`min-h-[44px] px-3 py-1.5 rounded-lg border border-line bg-surface hover:bg-surface-alt text-xs font-semibold text-ink inline-flex items-center gap-1.5 shrink-0 transition ${FOCUS_RING}`}
+            >
+              <RefreshCw size={14} aria-hidden="true" />
+              Coba Cek Lagi
+            </button>
+          )}
+        </div>
+
+        <form onSubmit={handleSubmit} noValidate className="space-y-8 print:hidden">
           <div className="flex items-center justify-between text-xs font-medium text-ink-muted">
             <span>
               Kelengkapan data:{" "}
@@ -390,14 +383,12 @@ const Quiz: React.FC = () => {
                         ({q.unit})
                       </span>
                     </label>
-                    {q.hint && (
-                      <p
-                        id={`${inputId}-hint`}
-                        className="text-xs text-ink-muted mb-2.5 leading-relaxed"
-                      >
-                        {q.hint}
-                      </p>
-                    )}
+                    <p
+                      id={`${inputId}-hint`}
+                      className="text-xs text-ink-muted mb-2.5 leading-relaxed"
+                    >
+                      {q.hint}
+                    </p>
                     <input
                       id={inputId}
                       type="number"
@@ -407,11 +398,7 @@ const Quiz: React.FC = () => {
                       placeholder={`Rentang ${q.min}-${q.max}`}
                       aria-invalid={Boolean(err)}
                       aria-describedby={
-                        err
-                          ? `${inputId}-err`
-                          : q.hint
-                          ? `${inputId}-hint`
-                          : undefined
+                        err ? `${inputId}-err` : `${inputId}-hint`
                       }
                       value={values[q.key] ?? ""}
                       onChange={(e) =>
@@ -532,46 +519,129 @@ const Quiz: React.FC = () => {
         </form>
 
         {!result && !loading && (
-          <div className="mt-6 border border-dashed border-line/60 rounded-xl p-4 text-xs sm:text-sm text-ink-muted">
-            Hasil prediksi probabilitas, meteran risiko, dan rekomendasi medis
-            akan muncul di area ini setelah formulir dikirim.
+          <div className="mt-6 border border-dashed border-line/60 rounded-xl p-4 text-xs sm:text-sm text-ink-muted print:hidden">
+            Hasil prediksi probabilitas, faktor pendorong risiko, meteran
+            risiko, dan rekomendasi medis akan muncul di area ini setelah
+            formulir dikirim.
           </div>
         )}
 
         {result && (
-          <div ref={resultRef} className="mt-10 space-y-6 pt-8 border-t border-line/40">
-            <div className="bg-surface-alt border border-line/60 rounded-xl p-5 sm:p-6 text-center">
-              <div className="inline-flex items-center gap-2 text-xs font-semibold text-ink-muted mb-2">
-                {result.prediction === 1 ? (
-                  <AlertCircle
-                    size={16}
-                    className="text-red-700 dark:text-red-400"
-                    aria-hidden="true"
-                  />
-                ) : (
-                  <CheckCircle2
-                    size={16}
-                    className="text-green-700 dark:text-green-400"
-                    aria-hidden="true"
-                  />
-                )}
-                <span>Hasil Skor Risiko Model</span>
+          <div
+            ref={resultRef}
+            className="mt-10 space-y-6 pt-8 border-t border-line/40 print:mt-0 print:pt-0 print:border-none"
+          >
+            {/* Header ringkas khusus lembar cetak PDF agar dokter melihat konteks & tanggal pemeriksaan. */}
+            <div className="hidden print:block border-b border-line pb-4 mb-4">
+              <h1 className="text-xl font-bold text-ink">
+                Ringkasan Skrining Risiko Jantung HeartVoice
+              </h1>
+              <p className="text-xs text-ink-muted mt-1">
+                Waktu pemeriksaan:{" "}
+                {resultTimestamp
+                  ? new Date(resultTimestamp).toLocaleString("id-ID", {
+                      dateStyle: "long",
+                      timeStyle: "short",
+                    })
+                  : "-"}
+              </p>
+            </div>
+
+            <div className="bg-surface-alt border border-line/60 rounded-xl p-5 sm:p-6">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                  <div className="inline-flex items-center gap-2 text-xs font-semibold text-ink-muted mb-1.5">
+                    {result.prediction === 1 ? (
+                      <AlertCircle
+                        size={16}
+                        className="text-red-700 dark:text-red-400"
+                        aria-hidden="true"
+                      />
+                    ) : (
+                      <CheckCircle2
+                        size={16}
+                        className="text-green-700 dark:text-green-400"
+                        aria-hidden="true"
+                      />
+                    )}
+                    <span>Hasil Skor Risiko Model</span>
+                  </div>
+
+                  <p className="text-2xl sm:text-3xl font-bold text-ink">
+                    {result.prediction === 1
+                      ? "Terindikasi potensi penyakit jantung"
+                      : "Tidak terdeteksi potensi penyakit jantung"}
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap gap-2 shrink-0 print:hidden">
+                  <button
+                    type="button"
+                    disabled={!speechSupported}
+                    onClick={handleToggleSpeech}
+                    aria-pressed={speaking}
+                    title={
+                      speechSupported
+                        ? "Bacakan ringkasan hasil penilaian dengan suara browser"
+                        : "Browser ini tidak mendukung pembacaan suara otomatis"
+                    }
+                    className={`min-h-[44px] px-4 py-2.5 rounded-lg border border-line bg-surface hover:bg-canvas text-ink text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 transition disabled:opacity-50 disabled:cursor-not-allowed ${FOCUS_RING}`}
+                  >
+                    {speaking ? (
+                      <>
+                        <Square size={15} aria-hidden="true" />
+                        Hentikan Suara
+                      </>
+                    ) : (
+                      <>
+                        <Volume2 size={16} aria-hidden="true" />
+                        Bacakan Ringkasan
+                      </>
+                    )}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => window.print()}
+                    className={`min-h-[44px] px-4 py-2.5 rounded-lg bg-brand hover:bg-brand-hover text-white text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 transition ${FOCUS_RING}`}
+                  >
+                    <Printer size={16} aria-hidden="true" />
+                    Cetak / Simpan PDF
+                  </button>
+                </div>
               </div>
 
-              <p className="text-2xl sm:text-3xl font-bold text-ink">
-                {result.prediction === 1
-                  ? "Terindikasi potensi penyakit jantung"
-                  : "Tidak terdeteksi potensi penyakit jantung"}
-              </p>
-
-              <p className="text-xs text-ink-muted mt-3 max-w-xl mx-auto">
+              <p className="text-xs text-ink-muted mt-3">
                 *Hasil ini adalah keluaran model klasifikasi untuk skrining
                 awal, bukan diagnosis final. Konfirmasi dengan pemeriksaan
                 dokter.
               </p>
             </div>
 
-            <RiskGauge probability={result.probability} />
+            {/* Tabel 13 parameter yang dimasukkan saat dicetak/simpan PDF untuk dibawa ke dokter. */}
+            <div className="hidden print:block border border-line/60 rounded-xl p-4">
+              <h2 className="text-sm font-bold text-ink mb-3">
+                Data 13 Parameter Klinis yang Dimasukkan
+              </h2>
+              <table className="w-full text-xs border-collapse">
+                <tbody>
+                  {[...NUMERIC, ...SELECT].map((q) => (
+                    <tr key={q.key} className="border-t border-line/30">
+                      <td className="py-1.5 pr-3 font-medium text-ink">
+                        {q.label}
+                      </td>
+                      <td className="py-1.5 text-ink-muted text-right">
+                        {formatSubmittedValue(q.key, values[q.key])}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <RiskGauge probability={result.probability} values={values} />
+
+            <RiskDrivers values={values} />
 
             {/* Rekomendasi terperinci hanya ditampilkan saat prediksi positif (ambang >= 50%). */}
             {result.prediction === 1 && (
@@ -586,6 +656,13 @@ const Quiz: React.FC = () => {
             <EmergencyContacts />
           </div>
         )}
+
+        <RiskHistory
+          entries={history}
+          onLoadEntry={handleLoadHistory}
+          onDeleteEntry={handleDeleteHistory}
+          onClearAll={handleClearHistory}
+        />
       </div>
     </section>
   );
