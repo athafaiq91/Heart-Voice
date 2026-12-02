@@ -1,68 +1,73 @@
-import React from 'react';
+import React from "react";
+import { Activity, ClipboardList, HeartPulse } from "lucide-react";
 
-export default function HowItWorks() {
+const STEPS = [
+  {
+    number: 1,
+    icon: Activity,
+    title: "Coba Simulasi Monitor EKG",
+    desc: "Gunakan panel simulasi untuk melihat cara kerja antarmuka BPM dan gelombang EKG pada kondisi istirahat maupun aktivitas ringan.",
+  },
+  {
+    number: 2,
+    icon: ClipboardList,
+    title: "Masukkan 13 Parameter Klinis",
+    desc: "Isi usia, tekanan darah, kolesterol, gula darah puasa, dan hasil pemeriksaan jantung pada formulir penilaian risiko di bawah.",
+  },
+  {
+    number: 3,
+    icon: HeartPulse,
+    title: "Tinjau Skor Risiko dan Tindak Lanjut",
+    desc: "Backend memproses data lewat model Machine Learning lalu menampilkan persentase risiko, saran kesehatan, dan kontak darurat.",
+  },
+];
+
+const HowItWorks: React.FC = () => {
   return (
-    <section id="how-it-works" className="relative py-16">
-      <div className="max-w-[1280px] mx-auto px-8">
-        <div className="flex flex-col items-center gap-3 max-w-[672px] mx-auto mb-16">
-          <h2 className="text-[#00f2fe] text-xs font-bold tracking-[1.2px] uppercase">
-            Langkah Mudah
+    <section
+      id="alur"
+      className="py-12 sm:py-16 px-4 sm:px-6 scroll-mt-20"
+    >
+      <div className="max-w-5xl mx-auto border border-line/50 rounded-2xl p-6 sm:p-8 lg:p-10 bg-surface">
+        <div className="mb-8">
+          <h2 className="text-2xl sm:text-3xl font-bold text-ink mb-2">
+            Alur Penggunaan
           </h2>
-          <p className="text-white text-4xl font-extrabold text-center tracking-tight leading-[40px]">
-            Cara Kerja HeartVoice dalam 3 Langkah
+          <p className="text-sm sm:text-base text-ink-muted">
+            Tiga tahap dari simulasi tampilan hingga membaca hasil prediksi
+            model.
           </p>
         </div>
 
-        <div className="grid grid-cols-3 gap-8">
-          {/* Step 1 */}
-          <div className="backdrop-blur-sm bg-[rgba(18,21,27,0.75)] border border-[#1f2937] rounded-3xl p-8 relative overflow-hidden">
-            <div className="absolute top-4 right-6 text-[60px] font-extrabold text-[rgba(31,41,55,0.5)] leading-none">
-              01
-            </div>
-            <div className="w-10 h-10 rounded-lg bg-[rgba(255,43,86,0.2)] flex items-center justify-center">
-              <span className="text-[#ff2b56] text-base">{'\uF3CF'}</span>
-            </div>
-            <h3 className="text-white text-xl font-bold mt-5 mb-3">
-              Buka Aplikasi / Web
-            </h3>
-            <p className="text-[#9ca3af] text-sm leading-[22.75px]">
-              Akses platform HeartVoice dari smartphone atau laptop kamu tanpa perlu instalasi alat tambahan yang rumit.
-            </p>
-          </div>
-
-          {/* Step 2 */}
-          <div className="backdrop-blur-sm bg-[rgba(18,21,27,0.75)] border border-[#1f2937] rounded-3xl p-8 relative overflow-hidden">
-            <div className="absolute top-4 right-6 text-[60px] font-extrabold text-[rgba(31,41,55,0.5)] leading-none">
-              02
-            </div>
-            <div className="w-10 h-10 rounded-lg bg-[rgba(0,242,254,0.2)] flex items-center justify-center">
-              <span className="text-[#00f2fe] text-base">{'\uF21E'}</span>
-            </div>
-            <h3 className="text-white text-xl font-bold mt-5 mb-3">
-              Jalankan Pindaian
-            </h3>
-            <p className="text-[#9ca3af] text-sm leading-[22.75px]">
-              Letakkan jari pada area sensor/kamera atau sambungkan perangkat pintar kamu untuk memulai pengukuran EKG 15 detik.
-            </p>
-          </div>
-
-          {/* Step 3 */}
-          <div className="backdrop-blur-sm bg-[rgba(18,21,27,0.75)] border border-[#1f2937] rounded-3xl p-8 relative overflow-hidden">
-            <div className="absolute top-4 right-6 text-[60px] font-extrabold text-[rgba(31,41,55,0.5)] leading-none">
-              03
-            </div>
-            <div className="w-10 h-10 rounded-lg bg-[rgba(16,185,129,0.2)] flex items-center justify-center">
-              <span className="text-[#34d399] text-base">{'\uF481'}</span>
-            </div>
-            <h3 className="text-white text-xl font-bold mt-5 mb-3">
-              Dapatkan Hasil AI
-            </h3>
-            <p className="text-[#9ca3af] text-sm leading-[22.75px]">
-              Dapatkan analisis lengkap mengenai tingkat stres jantung, ketepatan ritme, serta saran kesehatan instan.
-            </p>
-          </div>
-        </div>
+        <ol className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          {STEPS.map((step) => {
+            const Icon = step.icon;
+            return (
+              <li
+                key={step.number}
+                className="bg-surface-alt border border-line/40 rounded-xl p-5 flex flex-col gap-3"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="w-10 h-10 rounded-lg bg-surface border border-line/50 text-rose-700 dark:text-rose-300 flex items-center justify-center">
+                    <Icon size={20} aria-hidden="true" />
+                  </span>
+                  <span className="text-xs font-semibold text-ink-muted tabular-nums">
+                    Langkah {step.number}
+                  </span>
+                </div>
+                <h3 className="text-base font-semibold text-ink">
+                  {step.title}
+                </h3>
+                <p className="text-sm text-ink-muted leading-relaxed">
+                  {step.desc}
+                </p>
+              </li>
+            );
+          })}
+        </ol>
       </div>
     </section>
   );
-}
+};
+
+export default HowItWorks;

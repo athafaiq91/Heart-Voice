@@ -1,73 +1,88 @@
-import React from 'react';
+import React from "react";
+import { HeartPulse } from "lucide-react";
 
-export default function Footer() {
+const FOCUS_RING =
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-700 dark:focus-visible:ring-rose-300 rounded";
+
+const Footer: React.FC = () => {
   return (
-    <footer className="relative bg-black border-t border-[#1f2937] px-9 py-12">
-      <div className="max-w-[1280px] mx-auto px-8">
-        <div className="grid grid-cols-4 gap-8 mb-8">
-          {/* Brand Section */}
-          <div className="col-span-2 space-y-4">
-            <div className="flex items-center gap-2">
-              <span className="text-[#ff2b56] text-lg">{'\uF21E'}</span>
-              <span className="text-white text-lg font-bold">HeartVoice</span>
-            </div>
-            <p className="text-[#9ca3af] text-xs leading-[19.5px] max-w-sm">
-              Platform AI pemantau kesehatan detak jantung digital generasi terbaru yang memberikan analisis cepat, akurat, dan mudah diakses di mana saja.
-            </p>
-            <div className="bg-[rgba(17,24,39,0.6)] border border-[#1f2937] rounded-lg p-3 max-w-md">
-              <p className="text-[#6b7280] text-[11px] leading-4">
-                <span className="font-bold">Sanggahan Medis:</span>
-                <span className="font-normal"> HeartVoice ditujukan untuk pemantauan gaya hidup dan simulasi kesehatan pribadi. Hasil dari aplikasi ini bukan pengganti pertimbangan klinis atau diagnosis medis dari dokter spesialis jantung profesional.</span>
-              </p>
-            </div>
+    <footer className="bg-surface pt-12 pb-8 px-4 sm:px-6 border-t border-line/40 mt-10">
+      <div className="max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-8 mb-10">
+        <div className="md:col-span-2">
+          <div className="flex items-center gap-2.5 mb-3">
+            <HeartPulse
+              className="text-rose-700 dark:text-rose-300"
+              size={22}
+              aria-hidden="true"
+            />
+            <span className="text-lg font-bold text-ink">HeartVoice</span>
           </div>
-
-          {/* Navigation */}
-          <div className="space-y-3">
-            <h4 className="text-white text-sm font-semibold">Navigasi</h4>
-            <ul className="space-y-2">
-              <li>
-                <a href="#features" className="text-[#9ca3af] text-xs hover:text-white transition-colors">
-                  Fitur Utama
-                </a>
-              </li>
-              <li>
-                <a href="#how-it-works" className="text-[#9ca3af] text-xs hover:text-white transition-colors">
-                  Cara Kerja
-                </a>
-              </li>
-              <li>
-                <a href="#demo" className="text-[#9ca3af] text-xs hover:text-white transition-colors">
-                  Simulasi Live Demo
-                </a>
-              </li>
-              <li>
-                <a href="#quiz" className="text-[#9ca3af] text-xs hover:text-white transition-colors">
-                  Cek Risiko Jantung
-                </a>
-              </li>
-            </ul>
-          </div>
-
-          {/* Contact & Help */}
-          <div className="space-y-3">
-            <h4 className="text-white text-sm font-semibold">Kontak & Bantuan</h4>
-            <ul className="space-y-2">
-              <li className="text-[#9ca3af] text-xs">Pusat Bantuan</li>
-              <li className="text-[#9ca3af] text-xs">Kebijakan Privasi Data</li>
-              <li className="text-[#9ca3af] text-xs">Syarat & Ketentuan</li>
-              <li className="text-[#9ca3af] text-xs">support@heartvoice.id</li>
-            </ul>
-          </div>
-        </div>
-
-        {/* Copyright */}
-        <div className="border-t border-[rgba(31,41,55,0.8)] pt-8">
-          <p className="text-[#6b7280] text-xs">
-            © 2026 HeartVoice Health Tech. All rights reserved.
+          <p className="text-sm text-ink-muted mb-5 max-w-md leading-relaxed">
+            Prototipe antarmuka pemantauan EKG dan penilaian risiko penyakit
+            jantung koroner berbasis model klasifikasi Machine Learning.
           </p>
+          <div className="bg-surface-alt border border-line/50 p-4 rounded-xl text-xs text-ink-muted max-w-lg leading-relaxed">
+            <span className="font-semibold text-ink">Sanggahan Medis:</span>{" "}
+            HeartVoice ditujukan untuk simulasi edukatif dan skrining awal.
+            Hasil dari aplikasi ini bukan pengganti pemeriksaan klinis atau
+            diagnosis dokter spesialis jantung.
+          </div>
         </div>
+
+        <div>
+          <h2 className="font-semibold mb-3 text-sm text-ink">
+            Navigasi &amp; Kontak
+          </h2>
+          <ul className="space-y-1 text-sm text-ink-muted">
+            <li>
+              <a
+                href="#simulasi"
+                className={`inline-flex items-center min-h-[44px] hover:text-ink transition ${FOCUS_RING}`}
+              >
+                Simulasi EKG
+              </a>
+            </li>
+            <li>
+              <a
+                href="#kemampuan"
+                className={`inline-flex items-center min-h-[44px] hover:text-ink transition ${FOCUS_RING}`}
+              >
+                Kemampuan Aplikasi
+              </a>
+            </li>
+            <li>
+              <a
+                href="#alur"
+                className={`inline-flex items-center min-h-[44px] hover:text-ink transition ${FOCUS_RING}`}
+              >
+                Alur Kerja
+              </a>
+            </li>
+            <li>
+              <a
+                href="#cek-risiko"
+                className={`inline-flex items-center min-h-[44px] hover:text-ink transition ${FOCUS_RING}`}
+              >
+                Penilaian Risiko
+              </a>
+            </li>
+            <li>
+              <a
+                href="mailto:support@heartvoice.id"
+                className={`inline-flex items-center min-h-[44px] font-medium text-rose-700 dark:text-rose-300 hover:underline ${FOCUS_RING}`}
+              >
+                support@heartvoice.id
+              </a>
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <div className="max-w-5xl mx-auto border-t border-line/30 pt-6 text-xs text-ink-muted">
+        <p>© 2026 HeartVoice. Prototipe edukatif pemantauan dan penilaian risiko jantung.</p>
       </div>
     </footer>
   );
-}
+};
+
+export default Footer;

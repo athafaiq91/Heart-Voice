@@ -2,10 +2,36 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Token tema semantik agar mode terang dan gelap memakai satu sumber kebenaran. */
+:root {
+  --hv-canvas: #f8fafc;
+  --hv-surface: #ffffff;
+  --hv-surface-alt: #f1f5f9;
+  --hv-ink: #0f172a;
+  --hv-ink-muted: #475569;
+  --hv-line: #64748b;
+  --hv-ekg: #0e7490;
+}
+
+.dark {
+  --hv-canvas: #0b0d10;
+  --hv-surface: #13161c;
+  --hv-surface-alt: #1b2028;
+  --hv-ink: #f8fafc;
+  --hv-ink-muted: #94a3b8;
+  --hv-line: #64748b;
+  --hv-ekg: #22d3ee;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
 body {
   margin: 0;
-  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
-    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
+  background-color: var(--hv-canvas);
+  color: var(--hv-ink);
+  font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI",
     sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -14,4 +40,26 @@ body {
 #root {
   width: 100%;
   min-height: 100vh;
+}
+
+@keyframes ekgScroll {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-ekg {
+  animation: ekgScroll 3s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-ekg {
+    animation: none;
+  }
 }

@@ -1,36 +1,54 @@
-import React from 'react';
-import Header from './Header';
-import Hero from './Hero';
-import Features from './Features';
-import HowItWorks from './HowItWorks';
-import EKGDemo from './EKGDemo';
-import Quiz from './Quiz';
-import Footer from './Footer';
+import React, { useEffect, useState } from "react";
+import Header from "./Header";
+import Hero from "./Hero";
+import EKGDemo from "./EKGDemo";
+import Features from "./Features";
+import HowItWorks from "./HowItWorks";
+import Quiz from "./Quiz";
+import Footer from "./Footer";
 
-export default function Home() {
+export type ThemeMode = "dark" | "light";
+
+const Home: React.FC = () => {
+  // Tema default gelap, dapat diubah pengguna dan disimpan di localStorage.
+  const [theme, setTheme] = useState<ThemeMode>(() => {
+    if (typeof window === "undefined") return "dark";
+    const saved = window.localStorage.getItem("hv-theme");
+    return saved === "light" ? "light" : "dark";
+  });
+
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.toggle("dark", theme === "dark");
+    window.localStorage.setItem("hv-theme", theme);
+  }, [theme]);
+
+  const toggleTheme = () => {
+    setTheme((prev) => (prev === "dark" ? "light" : "dark"));
+  };
+
   return (
-    <div className="bg-[#0b0d10] relative min-h-screen w-full">
-      {/* Background blur elements */}
-      <div className="absolute h-[434px] left-[959px] top-[152px] w-[449px] pointer-events-none">
-        <img alt="" className="absolute inset-[-69.12%_-66.82%] max-w-none w-full h-full" src="/assets/ellipse-2.svg" />
-      </div>
-      <div className="absolute h-[521.5px] left-[374px] top-[94px] w-[538px] pointer-events-none">
-        <img alt="" className="absolute inset-[-57.53%_-55.76%] max-w-none w-full h-full" src="/assets/ellipse-1.svg" />
-      </div>
-      <div className="absolute h-[652px] left-[-560px] top-[3887px] w-[1553px] pointer-events-none">
-        <img alt="" className="absolute inset-[-46.01%_-19.32%] max-w-none w-full h-full" src="/assets/ellipse-3.svg" />
-      </div>
-      <div className="absolute h-[832px] left-[626px] top-[3627px] w-[1213px] pointer-events-none">
-        <img alt="" className="absolute inset-[-36.06%_-24.73%] max-w-none w-full h-full" src="/assets/ellipse-4.svg" />
-      </div>
+    <div className="min-h-screen bg-canvas text-ink font-sans selection:bg-brand selection:text-white transition-colors duration-200">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:bg-brand focus:text-white focus:px-4 focus:py-2.5 focus:rounded-lg focus:text-sm focus:font-semibold"
+      >
+        Langsung ke konten utama
+      </a>
 
-      <Header />
-      <Hero />
-      <Features />
-      <HowItWorks />
-      <EKGDemo />
-      <Quiz />
+      <Header theme={theme} onToggleTheme={toggleTheme} />
+
+      <main id="main-content">
+        <Hero />
+        <EKGDemo />
+        <Features />
+        <HowItWorks />
+        <Quiz />
+      </main>
+
       <Footer />
     </div>
   );
-}
+};
+
+export default Home;

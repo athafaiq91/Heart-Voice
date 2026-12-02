@@ -1,22 +1,41 @@
-import React from 'react';
+import React from "react";
+import { Activity, ClipboardList } from "lucide-react";
 
-export default function Hero() {
+const Hero: React.FC = () => {
   return (
-    <section className="relative text-center pt-[191px]">
-      <div className="absolute left-1/2 top-[191px] -translate-x-1/2 w-[692px]">
-        <p className="font-['Plus_Jakarta_Sans'] font-bold text-[70px] leading-[0] text-white mb-0">Dengarkan Detak</p>
-        <p className="font-['Plus_Jakarta_Sans'] font-bold text-[70px] leading-[0] text-white mb-0">Jantungmu dengan</p>
-        <p className="font-['Plus_Jakarta_Sans'] font-bold text-[70px] mb-0">
-          <span className="text-[#f72752]">Heart</span>
-          <span className="text-white">Voice</span>
-        </p>
-        <p className="mt-4">
-          <span className="font-['Plus_Jakarta_Sans'] font-bold leading-[0.7] text-[70px]"><br /></span>
-          <span className="font-['Plus_Jakarta_Sans'] font-light leading-[0.7] text-[15px] text-white">Pantau kesehatan jantung secara real-time, analisis ritme EKG presisi berbasis</span>
-        </p>
-        <p className="font-['Plus_Jakarta_Sans'] font-light leading-[1.5] mb-0 text-[15px]">kecerdasan buatan, dan dapatkan rekomendasi medis pribadi langsung dari</p>
-        <p className="font-['Plus_Jakarta_Sans'] font-light leading-[1.5] text-[15px]">perangkatmu.</p>
+    <section
+      id="top"
+      className="max-w-4xl mx-auto pt-12 sm:pt-16 lg:pt-20 pb-10 px-4 sm:px-6 text-center"
+    >
+      <h1 className="text-[clamp(2rem,4.5vw,3.4rem)] font-bold tracking-tight mb-5 leading-[1.15] text-ink">
+        Pantau Simulasi EKG dan Nilai Risiko Jantung dengan{" "}
+        <span className="text-rose-700 dark:text-rose-300">HeartVoice</span>
+      </h1>
+
+      <p className="text-ink-muted max-w-2xl mx-auto mb-8 text-sm sm:text-base leading-relaxed">
+        Prototipe aplikasi web untuk mensimulasikan tampilan monitor EKG dan
+        menghitung skor risiko penyakit jantung koroner dari 13 parameter klinis
+        menggunakan model Machine Learning.
+      </p>
+
+      <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
+        <a
+          href="#cek-risiko"
+          className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 bg-brand hover:bg-brand-hover text-white px-6 py-3 rounded-lg text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-700 dark:focus-visible:ring-rose-300 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
+        >
+          <ClipboardList size={17} aria-hidden="true" />
+          Isi Formulir Penilaian Risiko
+        </a>
+        <a
+          href="#simulasi"
+          className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 border border-line bg-surface hover:bg-surface-alt text-ink px-6 py-3 rounded-lg text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-700 dark:focus-visible:ring-rose-300 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
+        >
+          <Activity size={17} aria-hidden="true" />
+          Lihat Simulasi EKG
+        </a>
       </div>
     </section>
   );
-}
+};
+
+export default Hero;

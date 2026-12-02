@@ -1,0 +1,11 @@
+# scikit-learn dipin ke 1.6.1: model.joblib gagal load di sklearn 1.9.x
+# (AttributeError: 'sklearn.compose._column_transformer' has no attribute '_RemainderColsList')
+# dan 1.5.x tidak punya wheel untuk Python 3.13/3.14. Pakai Python 3.13 + versi ini.
+fastapi>=0.110
+uvicorn[standard]>=0.30
+scikit-learn==1.6.1
+joblib>=1.3
+pandas>=2.2
+numpy>=1.26
+pydantic>=2.6
+python-multipart>=0.0.9
