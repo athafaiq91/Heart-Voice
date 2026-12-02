@@ -127,7 +127,9 @@ def _score_to_proba(decision: float) -> float:
     return float(1.0 / (1.0 + math.exp(-decision)))
 
 
+# Rute tanpa prefix dipakai proxy vite lokal, sedangkan prefix /api dipakai Vercel Services.
 @app.get("/health")
+@app.get("/api/health")
 def health():
     if _model is not None:
         return {"status": "ok", "model_loaded": True}
@@ -138,6 +140,7 @@ def health():
 
 
 @app.post("/predict", response_model=PredictResponse)
+@app.post("/api/predict", response_model=PredictResponse)
 def predict(req: PredictRequest):
     model = load_model()
     try:

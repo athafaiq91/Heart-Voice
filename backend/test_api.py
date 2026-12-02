@@ -92,15 +92,16 @@ class TestHeartVoiceApi(unittest.TestCase):
                 self.assertEqual(out_of_range.status_code, 422, f"{field}={bad_val}")
 
     def test_vercel_entrypoint_strips_api_prefix(self):
-        with TestClient(vercel_app) as client:
-            health = client.get("/api/health")
-            self.assertEqual(health.status_code, 200, health.text)
-            self.assertEqual(health.json(), {"status": "ok", "model_loaded": True})
+        for target_app in (app, vercel_app):
+            with TestClient(target_app) as client:
+                health = client.get("/api/health")
+                self.assertEqual(health.status_code, 200, health.text)
+                self.assertEqual(health.json(), {"status": "ok", "model_loaded": True})
 
-            pred = client.post("/api/predict", json=self.positive_sample)
-            self.assertEqual(pred.status_code, 200, pred.text)
-            self.assertEqual(pred.json()["prediction"], 1)
-            self.assertEqual(pred.json()["probability"], 0.5519)
+                pred = client.post("/api/predict", json=self.positive_sample)
+                self.assertEqual(pred.status_code, 200, pred.text)
+                self.assertEqual(pred.json()["prediction"], 1)
+                self.assertEqual(pred.json()["probability"], 0.5519)
 
 
 if __name__ == "__main__":
